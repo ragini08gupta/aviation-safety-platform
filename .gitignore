@@ -12,3 +12,17 @@ frontend/dist/
 backend/*.csv
 backend/*.db
 backend/*.pkl
+# Dependencies
+node_modules/
+
+# Build
+dist/
+
+# Environment
+.env
+
+# macOS
+.DS_Store
+
+# Logs
+*.log
