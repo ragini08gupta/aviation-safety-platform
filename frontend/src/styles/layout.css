@@ -1,0 +1,15 @@
+.app {
+    height: 100vh;
+}
+
+.content {
+    display: flex;
+    height: calc(100vh - var(--header-height));
+}
+
+.main-content {
+    flex: 1;
+    padding: 24px;
+    overflow-y: auto;
+    background: var(--background-color);
+}

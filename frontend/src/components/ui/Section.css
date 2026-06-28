@@ -1,0 +1,29 @@
+.section {
+    background: white;
+
+    border-radius: 12px;
+
+    padding: 20px;
+
+    box-shadow: var(--shadow);
+
+    border: 1px solid var(--border-color);
+}
+
+.section h2 {
+    margin-bottom: 18px;
+
+    color: var(--text-primary);
+}
+
+.section-content {
+    min-height: 280px;
+
+    display: flex;
+
+    justify-content: center;
+
+    align-items: center;
+
+    color: var(--text-secondary);
+}
