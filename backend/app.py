@@ -26,5 +26,78 @@ def get_accidents():
 
     return jsonify([dict(row) for row in rows])
 
+@app.route("/api/summary", methods=["GET"])
+def get_summary():
+    country = request.args.get("country")
+    year = request.args.get("year")
+    aircraft_type = request.args.get("aircraft_type")
+    severity = request.args.get("severity")
+    phase = request.args.get("phase")
+
+    filters = []
+    params = []
+
+    if country:
+        filters.append("Country = ?")
+        params.append(country)
+    if year:
+        filters.append("year = ?")
+        params.append(int(year))
+    if aircraft_type:
+        filters.append('"Aircraft.Category" = ?')
+        params.append(aircraft_type)
+    if severity:
+        filters.append('"Injury.Severity" LIKE ?')
+        params.append(f"%{severity}%")
+    if phase:
+        filters.append('"Broad.phase.of.flight" = ?')
+        params.append(phase)
+
+    where = ("WHERE " + " AND ".join(filters)) if filters else ""
+
+    conn = get_db()
+    cursor = conn.cursor()
+
+    cursor.execute(f"SELECT COUNT(*) FROM accidents {where}", params)
+    total_accidents = cursor.fetchone()[0]
+
+    cursor.execute(f'SELECT SUM("Total.Fatal.Injuries") FROM accidents {where}', params)
+    total_fatalities = cursor.fetchone()[0] or 0
+
+    cursor.execute(f"""
+        SELECT year, COUNT(*) as count
+        FROM accidents {where}
+        GROUP BY year
+        ORDER BY year
+    """, params)
+    by_year = [{"year": row[0], "count": row[1]} for row in cursor.fetchall()]
+
+    cursor.execute(f"""
+        SELECT "Injury.Severity", COUNT(*) as count
+        FROM accidents {where}
+        GROUP BY "Injury.Severity"
+        ORDER BY count DESC
+    """, params)
+    by_severity = [{"severity": row[0], "count": row[1]} for row in cursor.fetchall()]
+
+    cursor.execute(f"""
+        SELECT "Broad.phase.of.flight", COUNT(*) as count
+        FROM accidents {where}
+        GROUP BY "Broad.phase.of.flight"
+        ORDER BY count DESC
+        LIMIT 10
+    """, params)
+    by_phase = [{"phase": row[0], "count": row[1]} for row in cursor.fetchall()]
+
+    conn.close()
+
+    return jsonify({
+        "total_accidents": total_accidents,
+        "total_fatalities": int(total_fatalities),
+        "by_year": by_year,
+        "by_severity": by_severity,
+        "by_phase": by_phase
+    })
+
 if __name__ == "__main__":
     app.run(debug=True, port=5000)
