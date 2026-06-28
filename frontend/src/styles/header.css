@@ -1,0 +1,26 @@
+.header {
+    height: var(--header-height);
+
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    padding: 0 24px;
+
+    background: var(--surface-color);
+
+    border-bottom: 1px solid var(--border-color);
+
+    box-shadow: var(--shadow);
+}
+
+.logo {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--primary-color);
+}
+
+.header-right {
+    color: var(--text-secondary);
+    font-weight: 500;
+}

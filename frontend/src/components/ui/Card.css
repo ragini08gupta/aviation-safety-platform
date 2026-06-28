@@ -1,0 +1,40 @@
+.card {
+    background: var(--surface-color);
+
+    border: 1px solid var(--border-color);
+
+    border-radius: 12px;
+
+    padding: 24px;
+
+    box-shadow: var(--shadow);
+    transition: all 0.25s ease;
+}
+
+.card h3 {
+    color: var(--text-secondary);
+
+    font-size: 14px;
+
+    margin-bottom: 10px;
+}
+
+.card h1 {
+    color: var(--primary-color);
+
+    font-size: 34px;
+
+    margin-bottom: 10px;
+}
+
+.change {
+    color: #16a34a;
+
+    font-size: 14px;
+
+    font-weight: 600;
+}
+.card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+}
