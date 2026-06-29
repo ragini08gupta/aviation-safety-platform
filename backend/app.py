@@ -26,6 +26,7 @@ def get_accidents():
 
     return jsonify([dict(row) for row in rows])
 
+
 @app.route("/api/summary", methods=["GET"])
 def get_summary():
     country = request.args.get("country")
@@ -98,6 +99,65 @@ def get_summary():
         "by_severity": by_severity,
         "by_phase": by_phase
     })
+
+
+@app.route("/api/accidents/geo", methods=["GET"])
+def get_accidents_geo():
+    country = request.args.get("country")
+    year = request.args.get("year")
+    aircraft_type = request.args.get("aircraft_type")
+    severity = request.args.get("severity")
+    phase = request.args.get("phase")
+    limit = int(request.args.get("limit", 5000))
+
+    filters = []
+    params = []
+
+    if country:
+        filters.append("Country = ?")
+        params.append(country)
+    if year:
+        filters.append("year = ?")
+        params.append(int(year))
+    if aircraft_type:
+        filters.append('"Aircraft.Category" = ?')
+        params.append(aircraft_type)
+    if severity:
+        filters.append('"Injury.Severity" LIKE ?')
+        params.append(f"%{severity}%")
+    if phase:
+        filters.append('"Broad.phase.of.flight" = ?')
+        params.append(phase)
+
+    filters.append("Latitude IS NOT NULL")
+    filters.append("Longitude IS NOT NULL")
+
+    where = "WHERE " + " AND ".join(filters)
+
+    conn = get_db()
+    cursor = conn.cursor()
+
+    cursor.execute(f"""
+        SELECT
+            "Event.Id" as id,
+            Latitude as lat,
+            Longitude as lon,
+            "Event.Date" as date,
+            "Aircraft.Category" as aircraft_type,
+            "Injury.Severity" as severity,
+            Location as location,
+            Country as country,
+            "Total.Fatal.Injuries" as fatalities
+        FROM accidents
+        {where}
+        LIMIT ?
+    """, params + [limit])
+
+    rows = cursor.fetchall()
+    conn.close()
+
+    return jsonify([dict(row) for row in rows])
+
 
 if __name__ == "__main__":
     app.run(debug=True, port=5000)
