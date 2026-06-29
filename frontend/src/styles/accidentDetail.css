@@ -1,0 +1,15 @@
+.detail-page {
+    padding: 24px;
+  }
+  
+  .detail-card {
+    margin-top: 20px;
+    background: white;
+    padding: 24px;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+  }
+  
+  .detail-card p {
+    margin: 12px 0;
+  }

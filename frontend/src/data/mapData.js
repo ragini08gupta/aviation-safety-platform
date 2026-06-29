@@ -1,0 +1,32 @@
+export const mapData = [
+    {
+      id: 1,
+      location: "New Delhi, India",
+      latitude: 28.6139,
+      longitude: 77.2090,
+      aircraft_type: "Boeing 737",
+      date: "2023-05-14",
+      severity: "Minor",
+      fatalities: 0,
+    },
+    {
+      id: 2,
+      location: "Mumbai, India",
+      latitude: 19.076,
+      longitude: 72.8777,
+      aircraft_type: "Airbus A320",
+      date: "2022-08-20",
+      severity: "Major",
+      fatalities: 12,
+    },
+    {
+      id: 3,
+      location: "Bengaluru, India",
+      latitude: 12.9716,
+      longitude: 77.5946,
+      aircraft_type: "ATR 72",
+      date: "2021-11-02",
+      severity: "Minor",
+      fatalities: 0,
+    },
+  ];
