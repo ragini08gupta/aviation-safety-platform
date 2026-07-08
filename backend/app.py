@@ -1,11 +1,80 @@
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 import sqlite3
+import pandas as pd
+import joblib
+from train_model import prepare_features, encode_features
 
 app = Flask(__name__)
 CORS(app)
 
 DB_PATH = "aviation.db"
+
+# ── ML model (Day 8) ───────────────────────────────────────────────────
+# Loaded once at startup, not per-request — joblib.load reads a pickle
+# file from disk, which is slow enough that doing it on every POST would
+# add real latency to every prediction.
+try:
+    MODEL_BUNDLE = joblib.load("model.pkl")
+except FileNotFoundError:
+    MODEL_BUNDLE = None
+    print("WARNING: model.pkl not found. Run train_model.py first. "
+          "/api/predict will return 503 until it exists.")
+
+# ── Cause categorization ──────────────────────────────────────────────
+# NOTE: SCHEMA.md lists "Report.Status" as just Probable Cause / Preliminary,
+# but for resolved cases it actually holds the full NTSB probable-cause
+# narrative sentence (e.g. "A loss of engine power due to..."). There is no
+# separate narrative column in this dataset, so we bucket on Report.Status.
+# Order matters: more specific buckets are checked before the broader
+# "Pilot Error" catch-all.
+CAUSE_KEYWORDS = [
+    ("Weather", [
+        "weather", "wind", "gust", "crosswind", "fog", "ice", "icing",
+        "snow", "storm", "visibility", "ceiling", "imc conditions",
+        "downdraft", "turbulence",
+    ]),
+    ("Engine Failure", [
+        "engine power", "engine failure", "loss of engine", "carburetor",
+        "fuel starvation", "fuel exhaustion", "powerplant", "connecting rod",
+        "spark plug", "mechanical failure", "engine stoppage",
+    ]),
+    ("Runway", [
+        "runway", "landing roll", "overrun", "touchdown", "directional control",
+        "hard landing", "gear collapse",
+    ]),
+    ("Pilot Error", [
+        "pilot", "failure to maintain", "inadequate", "improper",
+        "student pilot", "flare", "lookout", "misjudged", "poor judgment",
+        "loss of control",
+    ]),
+]
+
+CAUSE_COLORS = {
+    "Weather": "#f5a623",
+    "Engine Failure": "#e0575d",
+    "Runway": "#a78bfa",
+    "Pilot Error": "#4d9de0",
+    "Unknown": "#8899b4",
+}
+
+# Values that mean "no real narrative to categorize"
+NON_NARRATIVE_VALUES = {"probable cause", "foreign", ""}
+
+
+def categorize_cause(report_status):
+    if not report_status or not isinstance(report_status, str):
+        return "Unknown"
+
+    text = report_status.strip().lower()
+    if text in NON_NARRATIVE_VALUES:
+        return "Unknown"
+
+    for category, keywords in CAUSE_KEYWORDS:
+        if any(kw in text for kw in keywords):
+            return category
+
+    return "Unknown"
 
 def get_db():
     conn = sqlite3.connect(DB_PATH)
@@ -32,8 +101,11 @@ def parse_filters(args):
         filters.append('"Aircraft.Category" = ?')
         params.append(aircraft_type)
     if severity:
+        # Prefix match, not substring — "Injury.Severity" values are things like
+        # "Fatal(2)" and "Non-Fatal". A substring LIKE "%Fatal%" would wrongly
+        # match "Non-Fatal" rows when filtering for severity=Fatal.
         filters.append('"Injury.Severity" LIKE ?')
-        params.append(f"%{severity}%")
+        params.append(f"{severity}%")
     if phase:
         filters.append('"Broad.phase.of.flight" = ?')
         params.append(phase)
@@ -240,6 +312,120 @@ def get_filter_options():
         "phases": phases,
         "years": years,
         "severities": ["Fatal", "Non-Fatal", "Incident"]
+    })
+
+
+@app.route("/api/causes", methods=["GET"])
+def get_causes():
+    where, params = parse_filters(request.args)
+
+    conn = get_db()
+
+    # Pull just what we need to categorize; keep it filtered via the shared helper.
+    query = f'SELECT "Report.Status" FROM accidents {where}'
+    df = pd.read_sql_query(query, conn, params=params)
+    conn.close()
+
+    df["category"] = df["Report.Status"].apply(categorize_cause)
+    counts = df["category"].value_counts()
+
+    # Make sure every category shows up even if its count is 0 for this filter set.
+    all_categories = ["Weather", "Engine Failure", "Pilot Error", "Runway", "Unknown"]
+    result = [
+        {
+            "category": category,
+            "count": int(counts.get(category, 0)),
+            "color": CAUSE_COLORS[category],
+        }
+        for category in all_categories
+    ]
+
+    return jsonify(result)
+
+
+@app.route("/api/accidents/timeline", methods=["GET"])
+def get_accidents_timeline():
+    limit = int(request.args.get("limit", 200))
+    offset = int(request.args.get("offset", 0))
+
+    where, params = parse_filters(request.args)
+
+    conn = get_db()
+    cursor = conn.cursor()
+
+    cursor.execute(f"""
+        SELECT
+            "Event.Id" as id,
+            "Event.Date" as date,
+            Make as make,
+            Model as model,
+            Location as location,
+            Country as country,
+            "Injury.Severity" as severity,
+            "Total.Fatal.Injuries" as fatalities
+        FROM accidents
+        {where}
+        ORDER BY "Event.Date" DESC
+        LIMIT ? OFFSET ?
+    """, params + [limit, offset])
+
+    rows = cursor.fetchall()
+    conn.close()
+
+    def to_dict(row):
+        d = dict(row)
+        make = d.pop("make") or ""
+        model = d.pop("model") or ""
+        d["aircraft"] = (make + " " + model).strip() or None
+        d["fatalities"] = int(d["fatalities"]) if d["fatalities"] is not None else 0
+        return d
+
+    return jsonify([to_dict(row) for row in rows])
+
+
+@app.route("/api/predict", methods=["POST"])
+def predict_severity():
+    if MODEL_BUNDLE is None:
+        return jsonify({"error": "Model not loaded. Run train_model.py first."}), 503
+
+    body = request.get_json(silent=True)
+    if not body:
+        return jsonify({"error": "Request body must be JSON"}), 400
+
+    # Required inputs from the prediction form (Intern A's Day 8 UI).
+    # Missing fields default the same way training data nulls were handled,
+    # not rejected outright — a user leaving weather blank shouldn't be a
+    # 400, since "Unknown" is a valid, common value in the real data too.
+    row = pd.DataFrame([{
+        "Broad.phase.of.flight": body.get("phase"),
+        "Aircraft.Category": body.get("aircraft_type"),
+        "Weather.Condition": body.get("weather"),
+        "Number.of.Engines": body.get("engines"),
+    }])
+
+    try:
+        row["Number.of.Engines"] = pd.to_numeric(row["Number.of.Engines"], errors="coerce")
+    except Exception:
+        return jsonify({"error": "engines must be a number"}), 400
+
+    row = prepare_features(row)
+    row, _ = encode_features(row, encoders=MODEL_BUNDLE["encoders"])
+
+    X = row[MODEL_BUNDLE["feature_order"]]
+
+    model = MODEL_BUNDLE["model"]
+    prediction = model.predict(X)[0]
+    probabilities = model.predict_proba(X)[0]
+
+    # Confidence = the model's own probability for the class it predicted,
+    # not just "1.0 if correct" — this is what lets the frontend show a
+    # meaningful percentage instead of a fake always-100% badge.
+    class_index = list(model.classes_).index(prediction)
+    confidence = round(float(probabilities[class_index]) * 100, 1)
+
+    return jsonify({
+        "prediction": prediction,
+        "confidence": confidence,
     })
 
 
