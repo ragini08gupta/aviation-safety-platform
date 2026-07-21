@@ -1,0 +1,61 @@
+.timeline-link{
+
+    text-decoration:none;
+    
+    color:black;
+    
+    }
+    
+    .timeline-card{
+    
+    background:white;
+    
+    padding:18px;
+    
+    margin-bottom:18px;
+    
+    border-radius:12px;
+    
+    box-shadow:0 4px 12px rgba(0,0,0,.08);
+    
+    transition:.25s;
+    
+    }
+    
+    .timeline-card:hover{
+    
+    transform:translateY(-3px);
+    
+    box-shadow:0 8px 18px rgba(0,0,0,.15);
+    
+    }
+    
+    .timeline-date{
+    
+    font-size:.9rem;
+    
+    color:#777;
+    
+    margin-bottom:10px;
+    
+    }
+    
+    .timeline-cause{
+    
+    display:inline-block;
+    
+    margin-top:12px;
+    
+    padding:6px 12px;
+    
+    background:#2563eb;
+    
+    color:white;
+    
+    border-radius:20px;
+    
+    font-size:.8rem;
+    
+    font-weight:bold;
+    
+    }

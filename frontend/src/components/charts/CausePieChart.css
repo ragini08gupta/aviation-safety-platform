@@ -1,0 +1,17 @@
+.cause-chart{
+
+    display:flex;
+    
+    justify-content:center;
+    
+    margin-top:30px;
+    
+    margin-bottom:40px;
+    
+    }
+    
+    .recharts-wrapper{
+    
+    margin:auto;
+    
+    }

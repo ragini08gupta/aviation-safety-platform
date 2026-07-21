@@ -4,10 +4,15 @@ import AccidentCauseChart from "../../components/charts/AccidentCauseChart";
 import RecentAccidentsTable from "../../components/table/RecentAccidentsTable";
 import { dashboardData } from "../../data/dashboardData";
 import Card from "../../components/ui/Card";
+import { useState } from "react";
+
+import CausePieChart from "../../components/charts/CausePieChart";
+
+import { causeData } from "../../data/causeData";
 import Section from "../../components/ui/Section";
 export default function Dashboard() {
   const { summary } = dashboardData;
-
+  const [selectedCause,setSelectedCause]=useState("");
   return (
     <div className="dashboard">
       <h1>Dashboard</h1>
@@ -47,6 +52,16 @@ export default function Dashboard() {
 <Section title="Recent Accidents">
   <RecentAccidentsTable />
 </Section>
+
+<CausePieChart
+
+data={causeData}
+
+selectedCause={selectedCause}
+
+setSelectedCause={setSelectedCause}
+
+/>
     </div>
   );
 }

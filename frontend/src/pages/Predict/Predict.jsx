@@ -1,62 +1,308 @@
 import { useState } from "react";
+
 import "../../styles/predict.css";
 
-export default function Predict() {
-  const [prediction, setPrediction] = useState(null);
+import usePrediction from "../../hooks/usePrediction";
 
-  function handlePredict(e) {
-    e.preventDefault();
+export default function Predict(){
 
-    // Temporary mock prediction
-    setPrediction({
-      risk: "High",
-      probability: "82%",
-      explanation:
-        "Based on the selected flight conditions, the predicted accident risk is high.",
-    });
-  }
+const{
 
-  return (
-    <div className="predict-page">
-      <h1>Accident Risk Prediction</h1>
+prediction,
 
-      <form onSubmit={handlePredict} className="predict-form">
+loading,
 
-        <label>Aircraft Type</label>
-        <input type="text" placeholder="e.g. Boeing 737" />
+error,
 
-        <label>Weather</label>
-        <input type="text" placeholder="e.g. Rainy" />
+predict,
 
-        <label>Phase of Flight</label>
-        <input type="text" placeholder="e.g. Landing" />
+resetPrediction
 
-        <label>Country</label>
-        <input type="text" placeholder="e.g. India" />
+}=usePrediction();
 
-        <button type="submit">
-          Predict Risk
-        </button>
+const[form,setForm]=useState({
 
-      </form>
+aircraft:"",
 
-      {prediction && (
-        <div className="prediction-card">
+weather:"",
 
-          <h2>Prediction Result</h2>
+phase:"",
 
-          <p>
-            <strong>Risk Level:</strong> {prediction.risk}
-          </p>
+country:""
 
-          <p>
-            <strong>Probability:</strong> {prediction.probability}
-          </p>
+});
 
-          <p>{prediction.explanation}</p>
+function handleChange(e){
 
-        </div>
-      )}
-    </div>
-  );
+setForm({
+
+...form,
+
+[e.target.name]:e.target.value
+
+});
+
+}
+
+function handleSubmit(e){
+
+e.preventDefault();
+
+predict(form);
+
+}
+
+return(
+
+<div className="predict-page">
+
+<h1>Accident Severity Predictor</h1>
+
+<form
+
+className="predict-form"
+
+onSubmit={handleSubmit}
+
+>
+
+<label>
+
+Aircraft
+
+</label>
+
+<input
+
+name="aircraft"
+
+value={form.aircraft}
+
+onChange={handleChange}
+
+required
+
+/>
+
+<label>
+
+Weather
+
+</label>
+
+<input
+
+name="weather"
+
+value={form.weather}
+
+onChange={handleChange}
+
+required
+
+/>
+
+<label>
+
+Phase of Flight</label>
+
+<input
+
+name="phase"
+
+value={form.phase}
+
+onChange={handleChange}
+
+required
+
+/>
+
+<label>
+
+Country</label>
+
+<input
+
+name="country"
+
+value={form.country}
+
+onChange={handleChange}
+
+required
+
+/>
+
+<button
+
+disabled={loading}
+
+>
+
+{loading?"Predicting...":"Predict"}
+
+</button>
+
+</form>
+
+{error &&
+
+<p className="prediction-error">
+
+{error}
+
+</p>
+
+}
+{prediction &&(
+
+<div className="prediction-card">
+
+<h2>
+
+Prediction Result
+
+</h2>
+<p>
+
+Aircraft:
+
+<b>
+
+{form.aircraft}
+
+</b>
+
+</p>
+
+<p>
+
+Weather:
+
+<b>
+
+{form.weather}
+
+</b>
+
+</p>
+
+<p>
+
+Phase:
+
+<b>
+
+{form.phase}
+
+</b>
+
+</p>
+
+<p>
+
+Country:
+
+<b>
+
+{form.country}
+
+</b>
+
+</p>
+<p>
+
+Severity
+
+</p>
+
+<h1
+
+style={{
+
+color:
+
+prediction.severity==="Fatal"
+
+? "#dc2626"
+
+:
+
+prediction.severity==="Major"
+
+? "#ea580c"
+
+:
+
+"#16a34a"
+
+}}
+
+>
+
+{prediction.severity}
+
+</h1>
+
+<p>
+
+Model Confidence
+
+</p>
+
+<progress
+
+value={prediction.confidence}
+
+max="100"
+
+/>
+
+<p>
+
+{prediction.confidence}%
+
+</p>
+
+<div className="prediction-buttons">
+
+<button
+
+onClick={()=>{
+
+  resetPrediction();
+  
+  setForm({
+  
+  aircraft:"",
+  
+  weather:"",
+  
+  phase:"",
+  
+  country:""
+  
+  });
+  
+  }}
+
+type="button"
+
+>
+
+Reset
+
+</button>
+
+</div>
+
+</div>
+
+)}
+
+</div>
+
+);
+
 }

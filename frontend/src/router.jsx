@@ -1,5 +1,5 @@
 import { createBrowserRouter } from "react-router-dom";
-
+import Causes from "./pages/Causes/Causes";
 import Layout from "./components/layout/Layout";
 
 import Dashboard from "./pages/Dashboard/Dashboard";
@@ -38,6 +38,10 @@ const router = createBrowserRouter([
         path: "accidents/:id",
         element: <AccidentDetail />,
       },
+      {
+        path:"causes",
+        element:<Causes/>
+    },
     ],
   },
 ]);

@@ -12,6 +12,7 @@ export default function Sidebar() {
         <NavLink to="/search">Search</NavLink>
 
         <NavLink to="/predict">Predict</NavLink>
+        <NavLink to="/causes">Cause Breakdown</NavLink>
       </nav>
     </aside>
   );
